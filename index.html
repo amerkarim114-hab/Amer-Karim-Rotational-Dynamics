@@ -133,6 +133,6 @@ function runRolling(){
       +'</table><p class="hint">فرق الطاقة (لازم يكون صفر تقريبًا): '+r.energyError.toExponential(2)+' J</p>';
   }catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>'}
 }
-drawFields();runInertia();runDynamics();
+drawFields();runInertia();runDynamics();runRolling();
 </script>
 </html>
