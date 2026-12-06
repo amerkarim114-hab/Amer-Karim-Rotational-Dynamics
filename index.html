@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Amer Karim Rotational Dynamics Calculator</title>
+<style>
+:root{--ink:#13212c;--muted:#5b7085;--line:#d8e1e8;--bg:#f5f8fa;--accent:#0b6f9c;--warn:#a3231b}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
+header{background:var(--ink);color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:1.25rem}
+header p{margin:4px 0 0;color:#b9cddc;font-size:.9rem}
+main{max-width:920px;margin:0 auto;padding:18px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+h2{margin:0 0 10px;font-size:1.05rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}
+input,select{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fbfdfe}
+input{direction:ltr;text-align:left}
+.hint{color:var(--muted);font-size:.82rem;margin:6px 0 0}
+button{font:inherit;font-weight:600;background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 18px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-top:8px}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:right}
+td.num{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left}
+.err{color:var(--warn);font-weight:600}
+.formula{background:#eef5f9;border-radius:6px;padding:6px 10px;font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:left;display:inline-block;margin-top:6px}
+footer{color:var(--muted);font-size:.82rem;text-align:center;padding:8px 0 24px}
+</style>
+<header>
+  <h1>Amer Karim Rotational Dynamics Calculator</h1>
+  <p>عزم القصور الذاتي، العزم، كمية الحركة الزاوية، وطاقة الحركة الدورانية، ودحرجة جسم على مستوى مائل</p>
+</header>
+<main>
+<section>
+  <h2>1) عزم القصور الذاتي I</h2>
+  <div class="grid">
+    <div style="grid-column:1/-1"><label for="shape">الشكل</label><select id="shape" onchange="drawFields()"></select></div>
+  </div>
+  <div class="grid" id="fields" style="margin-top:10px"></div>
+  <p class="hint">الوحدات: الكتلة kg، الأطوال m. محور الدوران في المركز إلا لو مكتوب غير كده.</p>
+  <p style="margin-top:12px"><button onclick="runInertia()">احسب I</button></p>
+  <div id="iout"></div>
+</section>
+
+<section>
+  <h2>2) العزم والحركة الدورانية</h2>
+  <div class="grid">
+    <div><label for="alpha">العجلة الزاوية α (rad/s²)</label><input id="alpha" value="2"></div>
+    <div><label for="w">السرعة الزاوية ω (rad/s)</label><input id="w" value="5"></div>
+    <div><label for="dth">الإزاحة الزاوية Δθ (rad)</label><input id="dth" value="3"></div>
+  </div>
+  <p class="hint">بيستخدم قيمة I المحسوبة فوق.</p>
+  <p style="margin-top:12px"><button onclick="runDynamics()">احسب العزم والطاقة</button></p>
+  <div id="dout"></div>
+</section>
+
+<section>
+  <h2>3) دحرجة على مستوى مائل</h2>
+  <div class="grid">
+    <div><label for="theta">زاوية الميل °</label><input id="theta" value="30"></div>
+    <div><label for="len">طول المستوى (m)</label><input id="len" value="5"></div>
+  </div>
+  <p class="hint">دحرجة بدون انزلاق، من السكون. يشتغل مع القرص والحلقة والكرة.</p>
+  <p style="margin-top:12px"><button onclick="runRolling()">احسب الدحرجة</button></p>
+  <div id="rout"></div>
+</section>
+<footer>أداة طالب غير رسمية، من إعداد Amer Karim</footer>
+</main>
+<script src="lib.js"></script>
+<script>
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function n(v){return Number(v).toFixed(4).replace(/\.?0+$/,'')}
+var shapes=RotCore.listShapes();
+var LABELS={m:'الكتلة m (kg)',r:'نصف القطر r (m)',L:'الطول L (m)',a:'الضلع a (m)',b:'الضلع b (m)',I:'عزم القصور I (kg·m²)'};
+var DEFAULTS={m:'2',r:'0.3',L:'1.2',a:'0.8',b:'0.5',I:'0.5'};
+var shapeSel=$('shape');
+shapes.forEach(function(s){var o=document.createElement('option');o.value=s.key;o.textContent=s.label;shapeSel.appendChild(o)});
+shapeSel.value='disc';
+function drawFields(){
+  var s=shapes.filter(function(x){return x.key===shapeSel.value})[0];
+  $('fields').innerHTML=s.needs.map(function(k){
+    return '<div><label for="p_'+k+'">'+LABELS[k]+'</label><input id="p_'+k+'" value="'+DEFAULTS[k]+'"></div>';
+  }).join('')+'<div style="grid-column:1/-1"><span class="formula">'+s.formula+'</span></div>';
+}
+function params(){
+  var s=shapes.filter(function(x){return x.key===shapeSel.value})[0];
+  var p={};s.needs.forEach(function(k){p[k]=$(('p_'+k)).value});return p;
+}
+var currentI=null;
+function runInertia(){
+  var box=$('iout');
+  try{
+    var p=params(), I=RotCore.inertia(shapeSel.value,p);
+    currentI=I;
+    var extra='';
+    if(p.m&&p.r){extra='<tr><th>I / (m r²) = k</th><td class="num">'+n(I/(Number(p.m)*Number(p.r)*Number(p.r)))+'</td></tr>'}
+    box.innerHTML='<table><tr><th>عزم القصور الذاتي I</th><td class="num">'+n(I)+' kg·m²</td></tr>'+extra+'</table>';
+  }catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>'}
+}
+function runDynamics(){
+  var box=$('dout');
+  try{
+    if(currentI===null)runInertia();
+    if(currentI===null)throw new Error('احسب I الأول');
+    var al=Number($('alpha').value),w=Number($('w').value),d=Number($('dth').value);
+    var tau=RotCore.torque(currentI,al);
+    box.innerHTML='<table>'
+      +'<tr><th>العزم τ = I α</th><td class="num">'+n(tau)+' N·m</td></tr>'
+      +'<tr><th>كمية الحركة الزاوية L = I ω</th><td class="num">'+n(RotCore.angularMomentum(currentI,w))+' kg·m²/s</td></tr>'
+      +'<tr><th>طاقة الحركة الدورانية KE = ½ I ω²</th><td class="num">'+n(RotCore.rotKE(currentI,w))+' J</td></tr>'
+      +'<tr><th>الشغل W = τ Δθ</th><td class="num">'+n(RotCore.rotWork(tau,d))+' J</td></tr>'
+      +'<tr><th>القدرة P = τ ω</th><td class="num">'+n(RotCore.rotPower(tau,w))+' W</td></tr>'
+      +'</table>';
+  }catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>'}
+}
+function runRolling(){
+  var box=$('rout');
+  try{
+    var p=params();
+    var r=RotCore.rollingIncline(shapeSel.value,p,$('theta').value,$('len').value);
+    box.innerHTML='<table>'
+      +'<tr><th>k = I / (m r²)</th><td class="num">'+n(r.k)+'</td></tr>'
+      +'<tr><th>العجلة a = g sinθ / (1 + k)</th><td class="num">'+n(r.a)+' m/s²</td></tr>'
+      +'<tr><th>الزمن للوصول لأسفل</th><td class="num">'+n(r.t)+' s</td></tr>'
+      +'<tr><th>السرعة النهائية v</th><td class="num">'+n(r.v)+' m/s</td></tr>'
+      +'<tr><th>السرعة الزاوية ω = v / r</th><td class="num">'+n(r.omega)+' rad/s</td></tr>'
+      +'<tr><th>طاقة الحركة الانتقالية</th><td class="num">'+n(r.keLinear)+' J</td></tr>'
+      +'<tr><th>طاقة الحركة الدورانية</th><td class="num">'+n(r.keRot)+' J</td></tr>'
+      +'<tr><th>الشغل من الجاذبية m g h</th><td class="num">'+n(r.potential)+' J</td></tr>'
+      +'<tr><th>قوة الاحتكاك اللازمة للدحرجة</th><td class="num">'+n(r.friction)+' N</td></tr>'
+      +'<tr><th>أقل معامل احتكاك ساكن μ</th><td class="num">'+n(r.minMu)+'</td></tr>'
+      +'</table><p class="hint">فرق الطاقة (لازم يكون صفر تقريبًا): '+r.energyError.toExponential(2)+' J</p>';
+  }catch(e){box.innerHTML='<p class="err">'+esc(e.message)+'</p>'}
+}
+drawFields();runInertia();runDynamics();
+</script>
+</html>
