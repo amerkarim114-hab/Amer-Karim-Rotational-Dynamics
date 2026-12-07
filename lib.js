@@ -96,7 +96,7 @@
     var th = Number(thetaDeg);
     if (!isFinite(th) || th <= 0 || th >= 90) throw new Error('الزاوية لازم تكون بين 0 و 90 درجة');
     var L = positive(lengthM, 'الطول');
-    g = g === undefined ? 9.81 : Number(g);
+    g = g === undefined ? 9.8 : Number(g);
     if (!isFinite(g) || g <= 0) throw new Error('g غير صحيحة');
     var I = inertia(shape, p);
     var k = I / (m * r * r);
@@ -124,7 +124,7 @@
     if (!def || def.k === undefined) throw new Error('الشكل ده مش بيتدحرج');
     var m = positive(p.m, 'm'), r = positive(p.r, 'r');
     var hh = positive(h, 'الارتفاع');
-    g = g === undefined ? 9.81 : Number(g);
+    g = g === undefined ? 9.8 : Number(g);
     var k = inertia(shape, p) / (m * r * r);
     return Math.sqrt(2 * g * hh / (1 + k));
   }
